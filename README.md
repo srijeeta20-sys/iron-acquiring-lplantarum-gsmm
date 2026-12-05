@@ -1,116 +1,52 @@
-# Computational Design of an Iron-Acquiring *Lactiplantibacillus plantarum* WCFS1
+Iron-uptake analysis of Lactiplantibacillus plantarum WCFS1 (AGORA2 genome-scale model)
 
-Genome-scale metabolic modelling used to identify the mechanistic
-bottleneck behind *L. plantarum*'s clinically observed enhancement of
-human iron absorption, and to propose a virtual engineered strain that
-explains it.
+Code, model and result tables for the manuscript "Computational Identification of the Rate-Limiting Iron Transporter in Lactiplantibacillus plantarum WCFS1 Using Genome-Scale Metabolic Modelling".
 
+What this repository does
 
-## Overview
+The AGORA2 v2.01 reconstruction of WCFS1 (1,245 reactions, 1,083 metabolites, 902 genes) is used, unmodified, to ask which iron-uptake step limits growth when iron is restricted. Flux balance analysis (FBA) and flux variability analysis (FVA) are run in COBRApy. Only reaction bounds are changed, in memory; the model file is never edited.
 
-Iron deficiency anemia affects nearly two billion people worldwide, and
-oral iron supplementation has poor bioavailability along with significant
-side effects. A 2017 clinical trial (Hoppe et al.) showed that the
-probiotic *L. plantarum* 299v improves human iron absorption by 50%, but
-the molecular mechanism behind this effect has never been explained. This
-project addresses that gap computationally. We first checked whether
-WCFS1 uses the classical siderophore route for iron acquisition by mapping
-the enterobactin biosynthesis pathway via KEGG and running BLAST homology
-searches against *E. coli* entC and *Yersinia* ybtS — WCFS1 turned out to
-lack this pathway entirely, which shifted the investigation toward direct
-transporter-mediated iron uptake instead. Using the AGORA2 genome-scale
-metabolic model of WCFS1 under simulated gut conditions (0.02 mM Fe²⁺, pH
-6.5, 5% O₂), we ran flux balance analysis, single-reaction knockout
-analysis, and flux variability analysis to pin down exactly which
-transport step limits growth, then simulated virtual engineered strains to
-see whether increasing that transporter's capacity could reproduce the
-clinical 50% improvement.
+Two media are used:
 
-## Pipeline
+Open medium (primary): every exchange can supply up to 1000 mmol gDW^-1 h^-1, except Fe2+ and Fe3+ (0.02 each) and O2 (0.05). Growth is 0.9988 h^-1.
+Medium A (sensitivity): 15 inorganic and 43 organic exchanges at 0.2, glucose at 10 (code/medium_A_defined.csv). Growth is 0.5592 h^-1.
+Main results (final run, 24 Nov 2026)
+Deleting the Fe2+ uptake step FE2abc (or its exchange) abolishes growth (-100%). Deleting FE3abc halves it (-50%; -10.7% in Medium A). Deleting FECRMabc has no effect.
+FE2abc is the only essential iron-uptake step linked to a gene (peg.1228, feoB, LP_RS06230). FE3abc has no gene; FECRMabc is linked to a permease whose annotation is uncertain.
+The FE2abc flux is 0.02 mmol gDW^-1 h^-1, 0.002% of its upper bound of 1000, so transporter capacity does not limit growth. Growth follows the iron supply bounds. A twofold rise in Fe2+ supply gives +50% growth because the supply ratio is 0.06/0.04; raising the FE2abc capacity alone gives no change.
+No siderophore genes were found in WCFS1 (KEGG and BLASTP), and the model has no regulation of iron uptake.
+These are model results and a hypothesis for experiments, not a validation of the clinical observations, which concern a different strain and endpoint.
+Layout
+code/run_all.py              final analysis script (reads medium_A_defined.csv)
+code/medium_A_defined.csv    definition of Medium A
+code/make_figures.py         draws Figures 1-8 from the result tables
+code/first_submission/       iron_model.py, script of the first submission, kept for comparison
+model/                       Lactobacillus_plantarum_WCFS1.xml (AGORA2 v2.01), see below
+data/                        input tables (BV-BRC feature table, etc.)
+results/                     result tables written by run_all.py
 
-The analysis starts with genome annotation: the WCFS1 genome (NCBI RefSeq
-GCF_000203855.3) is searched for iron-related genes using a keyword set
-covering iron transport, Fur regulation, siderophores, and Fe-S cofactor
-assembly, with each hit manually cross-referenced against UniProt and
-KEGG. In parallel, gut-relevant physiological parameters (iron
-concentration, pH, oxygen, carbon and nitrogen source, transit time) are
-defined from peer-reviewed literature on the human duodenum, since
-simulating unrealistic conditions would make any downstream result
-meaningless.
+Adjust the names above to match the folders in the repository.
 
-The AGORA2 metabolic model is then loaded in COBRApy, and flux balance
-analysis is run first without any iron constraint to establish a
-theoretical maximum growth rate, then again under the gut-relevant iron
-cap to see how much growth that constraint alone removes. An iron
-concentration scan across the physiologically relevant range establishes
-whether growth responds linearly to iron availability. From there, each
-iron-related reaction is knocked out individually to see which one, if
-removed, is lethal to growth, and flux variability analysis checks
-whether the reactions found essential by knockout are also operating with
-zero flexibility — i.e., already maxed out with no alternate routing
-available. Where all three methods agree on the same reaction, that
-reaction is treated as the genuine rate-limiting bottleneck rather than an
-artifact of any one method. Finally, virtual engineered strains are
-simulated by raising that reaction's capacity in stages and comparing the
-resulting growth improvement against the clinical benchmark.
+Reproducing the analysis
 
-## Key findings
+Requirements: Python 3.10 or later, COBRApy 0.31.1 or later, optlang with GLPK (swiglpk), pandas, numpy. The final run used Python 3.10.11, COBRApy 0.31.1, optlang 1.9.0, swiglpk 5.0.13, pandas 2.3.3, numpy 2.2.6, GLPK tolerance 1e-7.
 
-*L. plantarum* WCFS1 lacks the classical enterobactin/siderophore
-biosynthesis pathway altogether — none of the entA-H or fepA-C genes are
-present, and BLAST searches turned up no meaningful siderophore-specific
-homology in the WCFS1 proteome specifically. Instead, iron acquisition
-happens through direct ABC-transporter-mediated uptake. Under simulated
-gut conditions, the Fe²⁺ transporter FE2abc emerged as the sole essential
-bottleneck for growth, confirmed by three independent lines of evidence:
-growth scaled perfectly linearly with iron availability (implicating a
-transport limit rather than a downstream metabolic one), knocking out
-FE2abc caused complete growth failure with no other reaction producing
-that effect, and flux variability analysis showed FE2abc was already
-operating at the very edge of its permissible range with essentially no
-slack. A virtual strain with double the FE2abc capacity produced a 50%
-growth improvement — matching the clinical iron-absorption improvement
-reported for *L. plantarum* 299v almost exactly, and giving the
-first mechanistic, transporter-level hypothesis for a clinical effect that
-had gone unexplained for over two decades.
-
-## Reproducing the analysis
-
-Clone the repository and install dependencies:
-
-```bash
+bash
 git clone https://github.com/srijeeta20-sys/iron-acquiring-lplantarum-gsmm.git
 cd iron-acquiring-lplantarum-gsmm
-pip install -r requirements.txt
-```
+pip install cobra==0.31.1 pandas numpy swiglpk
+IRON_MODEL=model/Lactobacillus_plantarum_WCFS1.xml IRON_OUT=results CODE_COMMIT=$(git rev-parse HEAD) python code/run_all.py
+python code/make_figures.py --results results --out figures
 
-The AGORA2 model file itself isn't committed here — see `model/README.md`
-for how to obtain it from the Virtual Metabolic Human (VMH) database and
-where to place it. Once it's in place, run:
+The run ends with 12 internal checks, written to selftest.csv, which should all pass. The script also records software versions, the model checksum and the commit hash.
 
-```bash
-python code/iron_model.py
-```
+Model file
 
-This regenerates the baseline FBA, knockout, FVA, and virtual strain
-result files.
+The model is the AGORA2 v2.01 file for L. plantarum WCFS1, obtained from the Virtual Metabolic Human resource (https://www.vmh.life/files/reconstructions/AGORA2/version2.01/sbml_files/). Expected MD5: 75e88bf8c5822dcb95502d937f02e8dd. The script checks this checksum at the start of the run.
 
-## Known issue
-
-The result values for FE2abc overexpression at 1.5x and 2x reported in the
-original PBL write-up do not match this repository's raw script output
-(see `results/Stage8_virtual_strains.txt`) — the raw output is the correct
-source of truth and should be used to correct the manuscript table before
-submission. The headline finding itself (2x FE2abc overexpression giving a
-50% growth improvement, matching the Hoppe et al. clinical benchmark) is
-unaffected by this — only the intermediate table values need fixing.
-
-## Data and model provenance
-
-Genome assemblies were pulled from NCBI RefSeq: *L. plantarum* WCFS1
-(GCF_000203855.3) and *E. coli* K-12 MG1655 (GCF_000005845.2, used as the
-reference for the entC/ybtS BLAST comparison). The metabolic model is from
-the AGORA2 collection (Magnusdottir et al., 2017), obtained via the
-Virtual Metabolic Human database and not redistributed in this repository.
-Siderophore pathway mapping used KEGG pathway lpl01053.
-
+Data and provenance
+Genome: NCBI RefSeq L. plantarum WCFS1, GCF_000203855.3.
+Gene identifiers: BV-BRC genome 220668.9, downloaded 28 October 2026.
+Pathway check: KEGG map lpl01053 and the enterobactin KOs, checked 30 November 2026.
+Sequence searches: NCBI BLASTP, records in the Supplementary Information (S5).
+Model: Heinken et al., Nature Biotechnology 41, 1320-1331 (2023) (AGORA2); Magnusdottir et al., Nature Biotechnology 35, 81-89 (2017) (AGORA).
