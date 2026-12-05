@@ -17,15 +17,13 @@ The FE2abc flux is 0.02 mmol gDW^-1 h^-1, 0.002% of its upper bound of 1000, so 
 No siderophore genes were found in WCFS1 (KEGG and BLASTP), and the model has no regulation of iron uptake.
 These are model results and a hypothesis for experiments, not a validation of the clinical observations, which concern a different strain and endpoint.
 Layout
-code/run_all.py              final analysis script (reads medium_A_defined.csv)
-code/medium_A_defined.csv    definition of Medium A
-code/make_figures.py         draws Figures 1-8 from the result tables
-code/first_submission/       iron_model.py, script of the first submission, kept for comparison
-model/                       Lactobacillus_plantarum_WCFS1.xml (AGORA2 v2.01), see below
-data/                        input tables (BV-BRC feature table, etc.)
-results/                     result tables written by run_all.py
+code/run_all.py                final analysis script (reads medium_A_defined.csv)
+code/medium_A_defined.csv      definition of Medium A
+code/fist_code_iron_model.py   script of the first submission, kept for comparison only
+model/                         Lactobacillus_plantarum_WCFS1.xml (AGORA2 v2.01)
+data/                          curated iron-gene table (WCFS1_Curated_Iron_Genes.xlsx)
 
-Adjust the names above to match the folders in the repository.
+The result tables and the figure script are in the Supplementary Information of the paper.
 
 Reproducing the analysis
 
@@ -36,9 +34,8 @@ git clone https://github.com/srijeeta20-sys/iron-acquiring-lplantarum-gsmm.git
 cd iron-acquiring-lplantarum-gsmm
 pip install cobra==0.31.1 pandas numpy swiglpk
 IRON_MODEL=model/Lactobacillus_plantarum_WCFS1.xml IRON_OUT=results CODE_COMMIT=$(git rev-parse HEAD) python code/run_all.py
-python code/make_figures.py --results results --out figures
 
-The run ends with 12 internal checks, written to selftest.csv, which should all pass. The script also records software versions, the model checksum and the commit hash.
+The run ends with 12 internal checks, written to results/selftest.csv, which should all pass. The script also records software versions, the model checksum and the commit hash.
 
 Model file
 
