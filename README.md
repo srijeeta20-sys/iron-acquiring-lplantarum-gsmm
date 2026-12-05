@@ -77,6 +77,4 @@ of the run.
 - Model: Heinken et al., Nature Biotechnology 41, 1320-1331 (2023) (AGORA2); Magnusdottir
   et al., Nature Biotechnology 35, 81-89 (2017) (AGORA).
 
-## Citation
 
-Please cite the manuscript and the archived release (DOI to be added).
